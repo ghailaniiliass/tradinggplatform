@@ -136,6 +136,24 @@
             font-size: 13px;
         }
 
+        .order-card h3 { margin-top: 0; }
+        .order-card select, .order-card input {
+            width: 100%; padding: 10px; background: #0b1120; color: #e2e8f0;
+            border: 1px solid #334155; border-radius: 6px; font-size: 14px;
+        }
+        .order-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+        .order-buttons button {
+            padding: 11px; border: none; border-radius: 6px; color: white;
+            font-weight: bold; cursor: pointer;
+        }
+        .order-buttons .buy { background: #15803d; }
+        .order-buttons .sell { background: #b91c1c; }
+        .hint { color: #94a3b8; font-size: 13px; margin-top: 10px; }
+        .warn { color: #facc15; font-size: 12px; margin-top: 12px; }
+        .flash { padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 14px; }
+        .flash.ok { background: #14532d; color: #bbf7d0; }
+        .flash.err { background: #7f1d1d; color: #fecaca; }
+
         @media(max-width: 850px) {
             .market-grid {
                 grid-template-columns: repeat(2, 1fr);
@@ -164,10 +182,7 @@
 
 <body>
 
-<header>
-    <h2>TradingPlatform</h2>
-    <span class="status">● Binance Market Connected</span>
-</header>
+@include('partials.header')
 
 <div class="container">
 
@@ -252,6 +267,57 @@
                 <strong>SOL / USDT</strong>
                 <div class="muted">Solana</div>
             </div>
+
+        </div>
+
+        <div class="card order-card">
+
+            <h3>Place an order</h3>
+
+            @auth
+                @if(session('success'))
+                    <div class="flash ok">{{ session('success') }}</div>
+                @endif
+
+                @if($errors->any())
+                    <div class="flash err">{{ $errors->first() }}</div>
+                @endif
+
+                <form method="POST" action="{{ route('trading.orders.store') }}" id="order-form">
+                    @csrf
+
+                    <label for="asset_id">Asset</label>
+                    <select name="asset_id" id="asset_id" required>
+                        @foreach($assets as $asset)
+                            <option value="{{ $asset->id }}"
+                                    data-price="{{ $asset->prices->first()?->price }}"
+                                    @selected(old('asset_id') == $asset->id)>
+                                {{ $asset->symbol }} — {{ strtoupper($asset->name) }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <label for="quantity">Quantity</label>
+                    <input type="number" name="quantity" id="quantity" step="any" min="0"
+                           value="{{ old('quantity') }}" required>
+
+                    <label for="price">Limit price per asset</label>
+                    <input type="number" name="price" id="price" step="any" min="0"
+                           value="{{ old('price') }}" required>
+
+                    <p class="hint">The latest stored asset price is filled in when available. You can change it before submitting.</p>
+
+                    <div class="order-buttons">
+                        <button type="submit" name="type" value="buy" class="buy">Buy</button>
+                        <button type="submit" name="type" value="sell" class="sell">Sell</button>
+                    </div>
+
+                    <p class="warn">Orders are saved as pending requests. They do not execute trades or move wallet funds.</p>
+                </form>
+            @else
+                <p class="muted">Sign in to place an order.</p>
+                <a href="{{ route('login') }}" style="color:#38bdf8">Sign in</a>
+            @endauth
 
         </div>
 
@@ -449,6 +515,23 @@
         });
 
     });
+
+    // Fill the limit price with the latest stored price of the selected asset.
+    const assetSelect = document.getElementById('asset_id');
+    const priceInput = document.getElementById('price');
+
+    function fillLatestPrice() {
+        if (!assetSelect || !priceInput) return;
+        const selected = assetSelect.options[assetSelect.selectedIndex];
+        if (selected && selected.dataset.price && selected.dataset.price !== '') {
+            priceInput.value = Number(selected.dataset.price);
+        }
+    }
+
+    if (assetSelect && priceInput) {
+        if (!priceInput.value) fillLatestPrice();
+        assetSelect.addEventListener('change', fillLatestPrice);
+    }
 
     loadCandles();
     loadPrices();
