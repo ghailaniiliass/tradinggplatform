@@ -6,6 +6,8 @@ use App\Services\WebScrapingService;
 
 use App\Http\Controllers\TradingController;
 use App\Http\Controllers\MarketController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\WalletController;
 
 
 /*
@@ -48,7 +50,30 @@ Route::post('/market/scrape', [MarketController::class, 'scrape'])
 
 // Create a buy or sell order
 Route::post('/trading/orders', [TradingController::class, 'storeOrder'])
-    ->name('trading.orders.store');
+    ->name('trading.orders.store')
+    ->middleware('auth');
+
+
+/*
+|--------------------------------------------------------------------------
+| AUTHENTICATION AND WALLET
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/login', [AuthController::class, 'showLogin'])
+    ->name('login')
+    ->middleware('guest');
+
+Route::post('/login', [AuthController::class, 'login'])
+    ->middleware('guest');
+
+Route::post('/logout', [AuthController::class, 'logout'])
+    ->name('logout')
+    ->middleware('auth');
+
+Route::get('/wallet', [WalletController::class, 'show'])
+    ->name('wallet.show')
+    ->middleware('auth');
 
 
 /*
